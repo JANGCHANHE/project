@@ -125,7 +125,8 @@ class AntiDroneDisplay:
         )
 
         # 2. 우측 패널
-        panel = self._build_panel(h, threat_info, sys_state, theme, decision_maker)
+        panel = self._build_panel(
+            h, threat_info, sys_state, theme, decision_maker, fire_status)
         self._last_panel = panel.copy()
 
         # 3. 합성
@@ -574,7 +575,22 @@ class AntiDroneDisplay:
     #  RIGHT PANEL
     # ══════════════════════════════════════════════════════════════
 
-    def _build_panel(self, frame_h, threat_info, sys_state, theme, decision_maker):
+    def _draw_button(self, panel, btn_id, x1, y1, x2, y2, label, color, active=False):
+        fill = (38, 34, 24) if active else (50, 50, 50)
+        border = color if active else HUD_DIM
+        cv2.rectangle(panel, (x1, y1), (x2, y2), fill, -1)
+        cv2.rectangle(panel, (x1, y1), (x2, y2), border, 1)
+        text_size, _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, 0.45, 1)
+        tx = x1 + max(6, (x2 - x1 - text_size[0]) // 2)
+        ty = y1 + 21
+        cv2.putText(panel, label, (tx, ty),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.45, color, 1, cv2.LINE_AA)
+        self.ui_buttons[btn_id] = (
+            self._frame_w + x1, y1, self._frame_w + x2, y2
+        )
+
+    def _build_panel(self, frame_h, threat_info, sys_state, theme, decision_maker,
+                     fire_status=None):
         pw = self.PANEL_W
         panel = np.zeros((frame_h, pw, 3), dtype=np.uint8)
         panel[:] = BG_DARK
@@ -688,12 +704,37 @@ class AntiDroneDisplay:
         cv2.line(panel, (10, y), (pw-10, y), HUD_DIM, 1)
         y += 12
 
-        # RESET button (목표물 초기화 버튼 복구)
-        cv2.rectangle(panel, (15, y), (pw-15, y+30), (50, 50, 50), -1)
-        cv2.rectangle(panel, (15, y), (pw-15, y+30), HUD_DIM, 1)
-        cv2.putText(panel, "SYSTEM RESET", (80, y+21),
-                    cv2.FONT_HERSHEY_SIMPLEX, 0.5, HUD_WHITE, 1, cv2.LINE_AA)
-        self.ui_buttons["RESET"] = (self._frame_w+15, y, self._frame_w+pw-15, y+30)
+        laser_available = bool(
+            fire_status.get("laser_available", True) if fire_status else True)
+        laser_auto = bool(
+            fire_status.get("laser_auto_enabled", False) if fire_status else False)
+        laser_manual = bool(
+            fire_status.get("laser_manual_forced", False) if fire_status else False)
+        laser_output = bool(
+            fire_status.get("laser_output", False) if fire_status else False)
+        laser_color = HUD_RED if laser_output else HUD_GREEN
+        disabled_color = HUD_DIM
+
+        self._draw_button(
+            panel, "LASER_AUTO", 15, y, pw - 15, y + 30,
+            f"L AUTO {'ON' if laser_auto and laser_available else 'OFF'}",
+            HUD_GREEN if laser_auto and laser_available else disabled_color,
+            active=laser_auto and laser_available,
+        )
+        y += 40
+        self._draw_button(
+            panel, "LASER_MANUAL", 15, y, pw - 15, y + 30,
+            f"LASER {'ON' if laser_manual and laser_available else 'OFF'}",
+            laser_color if laser_available else disabled_color,
+            active=laser_manual and laser_available,
+        )
+        y += 40
+
+        # RESET button
+        self._draw_button(
+            panel, "RESET", 15, y, pw - 15, y + 30,
+            "SYSTEM RESET", HUD_WHITE, active=False,
+        )
         y += 40
 
         # ── Event Log ──

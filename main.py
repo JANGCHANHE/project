@@ -1004,7 +1004,27 @@ def main():
             raw_key, key, clicked = (
                 display.get_input() if display else (-1, 255, None)
             )
-            if clicked == "RESET":
+            if clicked == "LASER_AUTO":
+                if args.no_laser:
+                    print("[LASER] auto button ignored (--no-laser)")
+                else:
+                    laser_auto_enabled = not laser_auto_enabled
+                    if not laser_auto_enabled and not laser_manual_forced:
+                        laser.set_active(False, reason="auto-disabled")
+                    state.log_event(
+                        f"LASER AUTO {'ON' if laser_auto_enabled else 'OFF'} [UI]"
+                    )
+                    print(f"[LASER] auto_on_target={'ON' if laser_auto_enabled else 'OFF'}")
+            elif clicked == "LASER_MANUAL":
+                if args.no_laser:
+                    print("[LASER] manual button ignored (--no-laser)")
+                else:
+                    laser_manual_forced = not laser_manual_forced
+                    laser.set_active(laser_manual_forced, reason="manual-button")
+                    state.log_event(
+                        f"LASER MANUAL {'ON' if laser_manual_forced else 'OFF'} [UI]"
+                    )
+            elif clicked == "RESET":
                 decision.reset()
                 threat.reset()
                 fire_active = False
@@ -1171,6 +1191,10 @@ def main():
                         else 0
                     ),
                     "hit_frames": fire_hit_frames,
+                    "laser_available": not args.no_laser,
+                    "laser_auto_enabled": laser_auto_enabled,
+                    "laser_manual_forced": laser_manual_forced,
+                    "laser_output": bool(laser.active and not args.no_laser),
                 }
                 display.submit(
                     frame, bboxes, threat_info, decision, fire_status,
