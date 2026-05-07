@@ -1,0 +1,35 @@
+# IDEs
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+.venv/
+
+# AI Models (Too large for GitHub)
+*.pt
+*.onnx
+*.engine
+*.engine.bak*
+*.pt.bak*
+*.onnx.bak*
+*.bak_before*
+models/weight/*.pt
+models/weight/*.onnx
+models/weight/*.engine
+
+# Data and Logs
+logs/
+*.log
+scratch/
+brain/
+
+# Local agent/cache backups
+.codex_backup_*/
+.cache/
