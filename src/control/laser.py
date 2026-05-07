@@ -17,7 +17,7 @@ except ImportError:
 class LaserController:
     """레이저 포인터 ON/OFF 제어"""
 
-    def __init__(self, pin: int = 18, enabled: bool = True):
+    def __init__(self, pin: int = 12, enabled: bool = True):
         self.pin     = pin
         self.enabled = enabled and _GPIO_AVAILABLE
         self.active  = False

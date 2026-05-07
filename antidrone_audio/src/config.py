@@ -81,7 +81,7 @@ MOTOR_PROFILE_ACCEL = int(os.getenv("MOTOR_PROFILE_ACCEL", "35"))
 MOTOR_PROFILE_VELOCITY = int(os.getenv("MOTOR_PROFILE_VELOCITY", "140"))
 
 # ── Laser GPIO (Option A) ───────────────────────────────────────
-LASER_PIN      = 18          # Jetson GPIO BCM pin (relay module)
+LASER_PIN      = 12          # Jetson GPIO BCM pin (relay module)
 LASER_ENABLED  = True
 
 # ── Engagement Protocol ─────────────────────────────────────────

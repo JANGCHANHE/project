@@ -146,7 +146,7 @@ ULTRA96_MIN_TICK_DELTA = int(os.getenv("ULTRA96_MIN_TICK_DELTA", "1"))
 ULTRA96_PING_INTERVAL_SEC = float(os.getenv("ULTRA96_PING_INTERVAL_SEC", "2.0"))
 
 # ── Laser GPIO (Option A) ───────────────────────────────────────
-LASER_PIN      = 18          # Jetson GPIO BCM pin (relay module)
+LASER_PIN      = 12          # Jetson GPIO BCM pin (relay module)
 LASER_ENABLED  = True
 LASER_AUTO_ON_TARGET = os.getenv("LASER_AUTO_ON_TARGET", "1") == "1"
 
