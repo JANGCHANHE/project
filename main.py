@@ -421,6 +421,8 @@ def main():
     fire_simulated = False
     fire_sim_hit = False
     fire_sim_spot_center = None
+    laser_auto_enabled = bool(config.LASER_AUTO_ON_TARGET)
+    laser_manual_forced = False
     last_fire_log = 0.0
     last_audio_turn = [0.0]
     last_perf_log = time.time()
@@ -618,6 +620,13 @@ def main():
 
     print("[INFO] System Ready. Press ESC to exit.")
     print(f"[INFO] Auto-Engage: {'ON' if args.auto_engage else 'OFF'}")
+    print(
+        "[INFO] Laser: "
+        f"GPIO_BCM={config.LASER_PIN} "
+        f"enabled={'OFF' if args.no_laser else 'ON'} "
+        f"auto_on_target={'ON' if laser_auto_enabled and not args.no_laser else 'OFF'} "
+        "keys: L=auto toggle, O=manual on/off, F=pulse"
+    )
     print(
         "[INFO] Tracking tune: "
         f"smooth={config.TARGET_CENTER_SMOOTHING:.2f} "
@@ -886,12 +895,13 @@ def main():
             perf_mark = time.perf_counter()
 
             laser_target_active = (
-                bool(config.LASER_AUTO_ON_TARGET)
+                laser_auto_enabled
                 and not args.no_laser
                 and target_bbox is not None
                 and target_conf_ok
                 and motor_vision_allows_tracking
             )
+            laser_forced_active = laser_manual_forced and not args.no_laser
             if fire_active and not laser_target_active:
                 fire_active = False
                 fire_hit_frames = 0
@@ -903,7 +913,10 @@ def main():
                 laser.cease_fire()
                 state.log_event("LASER OFF: TARGET LOST")
             elif not fire_active:
-                laser.set_active(laser_target_active, reason="vision-target")
+                laser.set_active(
+                    laser_forced_active or laser_target_active,
+                    reason="manual" if laser_forced_active else "vision-target",
+                )
 
             # ── 시스템 상태에 따른 액션 (레이저는 하드웨어에서 처리) ──
             if sys_state == SystemState.ENGAGED:
@@ -1001,6 +1014,7 @@ def main():
                 fire_simulated = False
                 fire_sim_hit = False
                 fire_sim_spot_center = None
+                laser_manual_forced = False
                 laser.cease_fire()
                 smooth_target_center = None
                 last_motor_target_center = None
@@ -1181,6 +1195,7 @@ def main():
                 fire_simulated = False
                 fire_sim_hit = False
                 fire_sim_spot_center = None
+                laser_manual_forced = False
                 laser.cease_fire()
                 smooth_target_center = None
                 last_motor_target_center = None
@@ -1191,6 +1206,26 @@ def main():
                 state.log_event("RESET [KEY]")
             elif key in (ord('f'), ord('F')):
                 _start_fire_sequence(frame, target_bbox)
+            elif key in (ord('l'), ord('L')):
+                if args.no_laser:
+                    print("[LASER] auto toggle ignored (--no-laser)")
+                else:
+                    laser_auto_enabled = not laser_auto_enabled
+                    if not laser_auto_enabled and not laser_manual_forced:
+                        laser.set_active(False, reason="auto-disabled")
+                    state.log_event(
+                        f"LASER AUTO {'ON' if laser_auto_enabled else 'OFF'} [KEY]"
+                    )
+                    print(f"[LASER] auto_on_target={'ON' if laser_auto_enabled else 'OFF'}")
+            elif key in (ord('o'), ord('O')):
+                if args.no_laser:
+                    print("[LASER] manual toggle ignored (--no-laser)")
+                else:
+                    laser_manual_forced = not laser_manual_forced
+                    laser.set_active(laser_manual_forced, reason="manual-toggle")
+                    state.log_event(
+                        f"LASER MANUAL {'ON' if laser_manual_forced else 'OFF'} [KEY]"
+                    )
             elif key in (ord('v'), ord('V')):
                 if dataset_recorder and dataset_recorder.approve_latest():
                     print(f"[DATASET] approved latest {dataset_recorder.status()}")
